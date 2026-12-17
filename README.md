@@ -8,6 +8,61 @@ Smart, explainable debt‑settlement and expense‑sharing assistant.
 
 ---
 
+<!-- ARCH-OVERVIEW:START -->
+## 🏗️ Architecture at a Glance
+
+**Live app:** [debt-ease-two.vercel.app](https://debt-ease-two.vercel.app)
+
+### Architecture diagram
+
+```mermaid
+flowchart LR
+    CSV[("Dataset/*.csv<br/>group expenses")] --> MERGE["merge_csv.py → convert_to_json.py"]
+    MERGE --> ALG["debt_ease_algorithm.py<br/>net balances + greedy settlement"]
+    ALG --> OUT[("balances.json · settlements.json")]
+    U["User"] --> UI["React + Vite app<br/>Dashboard · Add expense · Settlement plan · What-if · Visualizer · Vault"]
+    UI --> JSALG["algorithm.js<br/>same settlement logic in the browser"]
+    UI --> SRV["run_site.py<br/>Python HTTP API (/api/*)"]
+    SRV --> OUT
+    UI --> OCR["OCR.space<br/>receipt scanning"]
+    UI --> VOICE["Voice + assistant<br/>Hinglish expense parser"]
+    UI --> VAULT[("IndexedDB + localStorage<br/>document vault")]
+    UI --> GRAPH["D3 / react-force-graph<br/>money-flow graph"]
+    CLERK["my-clerk-app<br/>Next.js + Clerk sign-in"] -.optional.-> UI
+```
+
+### Basic workflow
+
+1. Group expenses are added by form, by voice ("I paid 500 for dinner with Rahul") or by scanning a receipt with OCR. CSV datasets can also be merged in bulk.
+2. The algorithm works out each person's **net balance** (paid minus owed).
+3. A **greedy settlement** matches the biggest debtor with the biggest creditor until everyone is settled, which cuts the number of payments.
+4. The app shows original vs optimised transactions, a settlement schedule and a **force-directed graph** of money flows. The What-If page tests changes before they happen.
+5. Receipts and documents are kept offline in a local vault.
+
+### Tech stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React, Vite, React Router, D3, react-force-graph-2d |
+| Backend / scripts | Python (`http.server` API, pandas-style CSV merging, Excel export), Node.js / Express |
+| Auth (optional) | Next.js + Clerk (`my-clerk-app/`) |
+| Storage | JSON files, IndexedDB, localStorage |
+| APIs | OCR.space (receipt text), JSONBin (optional sync) |
+| Hosting | Vercel |
+
+### Algorithms
+
+| Algorithm | Purpose |
+|---|---|
+| **Net-balance computation** | Paid minus owed for each member |
+| **Greedy min-cash-flow settlement** | Repeatedly settles the largest debtor against the largest creditor to reduce the number of transactions |
+| **Force-directed graph layout** | Visualises who owes whom |
+| **Rule-based Hinglish parser** | Extracts amount, payer and members from voice input |
+| **Keyword-based assistant** | Answers questions about balances from local data |
+
+No machine-learning model is used.
+<!-- ARCH-OVERVIEW:END -->
+
 ## 1. What this project is
 
 DebtEase is an end‑to‑end system that helps groups settle shared expenses with **minimal number of payments** and a **clear, visual explanation** of how the settlement was computed.
